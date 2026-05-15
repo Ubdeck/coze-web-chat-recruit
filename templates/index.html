@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ ui.chat_title }}</title>
+  <style>
+    :root {
+      --page: #eef3f8;
+      --panel: #ffffff;
+      --ink: #172534;
+      --muted: #6f8296;
+      --line: #dbe5ee;
+      --brand: #1677ff;
+      --bot-bubble: #f8fbff;
+      --user-bubble: #1677ff;
+      --shadow: 0 18px 45px rgba(35, 56, 82, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top right, rgba(22, 119, 255, 0.10), transparent 24%),
+        linear-gradient(180deg, #f6f9fc 0%, var(--page) 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .shell {
+      width: min(920px, 100%);
+      height: min(88vh, 920px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      background: var(--panel);
+      border: 1px solid rgba(20, 42, 67, 0.08);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .topbar {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .agent-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid rgba(20, 42, 67, 0.08);
+      background: #fff;
+    }
+    .topbar-copy { min-width: 0; flex: 1; }
+    .topbar-copy h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+    .topbar-copy p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-pill {
+      color: var(--muted);
+      font-size: 13px;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .logout {
+      border: 0;
+      border-radius: 14px;
+      padding: 0 14px;
+      min-height: 40px;
+      background: rgba(21, 37, 54, 0.08);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #29b36b;
+      box-shadow: 0 0 0 6px rgba(41, 179, 107, 0.12);
+    }
+    .topbar-badge {
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: #effaf3;
+      color: #16784c;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .messages {
+      background: linear-gradient(180deg, #f9fbfd 0%, #f4f7fb 100%);
+      padding: 24px 24px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .message-row { display: flex; align-items: flex-end; gap: 12px; animation: rise 0.18s ease-out; }
+    .message-row.user { justify-content: flex-end; }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #fff;
+      border: 1px solid rgba(21, 37, 54, 0.06);
+      flex: 0 0 auto;
+    }
+    .message-card { max-width: min(78%, 680px); display: grid; gap: 8px; }
+    .message-row.user .message-card { justify-items: end; }
+    .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .bubble {
+      padding: 14px 16px;
+      border-radius: 18px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 10px 24px rgba(18, 36, 57, 0.05);
+    }
+    .message-row.bot .bubble {
+      background: var(--bot-bubble);
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 6px;
+    }
+    .message-row.user .bubble {
+      background: var(--user-bubble);
+      color: white;
+      border-bottom-right-radius: 6px;
+    }
+    .composer {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 10px;
+      background: #fff;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 66px;
+      max-height: 180px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    textarea:focus {
+      border-color: rgba(22, 119, 255, 0.36);
+      box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.08);
+    }
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 0 18px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      min-height: 52px;
+      font-weight: 600;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+    .send { background: var(--brand); color: white; min-width: 112px; }
+    .hint-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .reset { background: rgba(21, 37, 54, 0.08); color: var(--ink); min-width: 88px; min-height: 40px; }
+    .hint { font-size: 13px; color: var(--muted); min-height: 18px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 720px) {
+      body { padding: 0; }
+      .shell { width: 100%; height: 100vh; border-radius: 0; }
+      .topbar { padding: 16px; }
+      .controls { grid-template-columns: 1fr; }
+      .hint-wrap { flex-direction: column; align-items: stretch; }
+      .reset { width: 100%; }
+      .topbar-actions { flex-direction: column; align-items: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <img class="agent-avatar" src="{{ ui.bot_avatar_path }}" alt="{{ ui.bot_display_name }}">
+      <div class="topbar-copy">
+        <h1>{{ ui.chat_title }}</h1>
+        <p>{{ ui.chat_subtitle }}</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="user-pill">{{ user_email }}</div>
+        <button id="logout" class="logout">退出</button>
+        <div class="topbar-badge"><i class="status-dot"></i>{{ ui.bot_status_text }}</div>
+      </div>
+    </header>
+
+    <section id="messages" class="messages"></section>
+
+    <section class="composer">
+      <div class="controls">
+        <textarea id="input" placeholder="请输入你的问题"></textarea>
+        <button id="send" class="send">发送</button>
+      </div>
+      <div class="hint-wrap">
+        <div id="hint" class="hint"></div>
+        <button id="reset" class="reset">重置对话</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ui = {{ ui|tojson }};
+    const messagesEl = document.getElementById("messages");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send");
+    const resetBtn = document.getElementById("reset");
+    const logoutBtn = document.getElementById("logout");
+    const hintEl = document.getElementById("hint");
+
+    function timeLabel() {
+      return new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+    }
+    function addMessage(role, text) {
+      const row = document.createElement("div");
+      row.className = `message-row ${role}`;
+      const avatar = document.createElement("img");
+      avatar.className = "avatar";
+      avatar.src = role === "bot" ? ui.bot_avatar_path : ui.user_avatar_path;
+      avatar.alt = role === "bot" ? ui.bot_display_name : ui.user_display_name;
+      const card = document.createElement("div");
+      card.className = "message-card";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = `${role === "bot" ? ui.bot_display_name : ui.user_display_name} · ${timeLabel()}`;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      card.appendChild(meta);
+      card.appendChild(bubble);
+      if (role === "user") {
+        row.appendChild(card);
+        row.appendChild(avatar);
+      } else {
+        row.appendChild(avatar);
+        row.appendChild(card);
+      }
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return bubble;
+    }
+    function resetView() {
+      messagesEl.innerHTML = "";
+      hintEl.textContent = "";
+      addMessage("bot", ui.welcome_message);
+      inputEl.value = "";
+      inputEl.focus();
+    }
+    async function sendMessage() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      hintEl.textContent = "";
+      addMessage("user", text);
+      inputEl.value = "";
+      sendBtn.disabled = true;
+      const loading = addMessage("bot", "正在思考，请稍候...");
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "请求失败");
+        loading.textContent = data.reply;
+      } catch (error) {
+        loading.textContent = `请求失败：${error.message}`;
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+    async function resetConversation() {
+      hintEl.textContent = "";
+      resetBtn.disabled = true;
+      try {
+        const response = await fetch("/api/reset", { method: "POST" });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "重置失败");
+        resetView();
+      } catch (error) {
+        hintEl.textContent = `重置失败：${error.message}`;
+      } finally {
+        resetBtn.disabled = false;
+      }
+    }
+    async function logout() {
+      logoutBtn.disabled = true;
+      try {
+        const response = await fetch("/logout", { method: "POST" });
+        const data = await response.json();
+        window.location.href = data.redirect || "/login";
+      } catch (error) {
+        hintEl.textContent = `退出失败：${error.message}`;
+        logoutBtn.disabled = false;
+      }
+    }
+    resetView();
+    sendBtn.addEventListener("click", sendMessage);
+    resetBtn.addEventListener("click", resetConversation);
+    logoutBtn.addEventListener("click", logout);
+    inputEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>

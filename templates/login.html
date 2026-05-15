@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 | {{ ui.chat_title }}</title>
+  <style>
+    :root {
+      --page: #eef3f8;
+      --panel: #ffffff;
+      --ink: #172534;
+      --muted: #6f8296;
+      --line: #dbe5ee;
+      --brand: #1677ff;
+      --shadow: 0 18px 45px rgba(35, 56, 82, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(22, 119, 255, 0.10), transparent 24%),
+        linear-gradient(180deg, #f6f9fc 0%, var(--page) 100%);
+      color: var(--ink);
+      padding: 24px;
+    }
+
+    .card {
+      width: min(440px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(20, 42, 67, 0.08);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand img {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid rgba(20, 42, 67, 0.08);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      margin: 20px 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      height: 50px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0 14px;
+      font: inherit;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(22, 119, 255, 0.36);
+      box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.08);
+    }
+
+    button {
+      width: 100%;
+      height: 50px;
+      margin-top: 18px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--brand);
+      color: white;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hint {
+      margin-top: 12px;
+      min-height: 20px;
+      color: #c0392b;
+      font-size: 14px;
+    }
+
+    .footer {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <img src="{{ ui.bot_avatar_path }}" alt="{{ ui.bot_display_name }}">
+      <div>
+        <h1>{{ ui.chat_title }}</h1>
+        <p>{{ ui.chat_subtitle }}</p>
+      </div>
+    </div>
+
+    <label for="email">公司邮箱</label>
+    <input id="email" type="email" placeholder="name@dptech.com" autocomplete="email">
+    <button id="submit">登录</button>
+    <div id="hint" class="hint"></div>
+
+    <div class="footer">
+      仅支持 `@dptech.com` 邮箱登录。
+    </div>
+  </div>
+
+  <script>
+    const emailEl = document.getElementById("email");
+    const submitBtn = document.getElementById("submit");
+    const hintEl = document.getElementById("hint");
+
+    async function login() {
+      const email = emailEl.value.trim();
+      hintEl.textContent = "";
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "登录失败");
+        }
+        window.location.href = data.redirect || "/";
+      } catch (error) {
+        hintEl.textContent = error.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    submitBtn.addEventListener("click", login);
+    emailEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") login();
+    });
+    emailEl.focus();
+  </script>
+</body>
+</html>
